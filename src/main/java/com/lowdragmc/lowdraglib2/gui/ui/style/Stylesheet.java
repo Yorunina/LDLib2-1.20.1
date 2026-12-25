@@ -35,8 +35,7 @@ public final class Stylesheet {
     private final Map<String, List<StyleRule>> byId = new HashMap<>();
     private final List<StyleRule> universalRules = new ArrayList<>();
     private final Map<StyleRule, Integer> positions = new IdentityHashMap<>();
-    // Compounds in front of a combinator by each class and id they name: what the rules of an element's
-    // descendants depend on
+    // compounds in front of a combinator, by each class and id they name
     private final Map<String, List<StyleMatcher>> ancestorsByName = new HashMap<>();
 
     static final AtomicInteger REVISIONS = new AtomicInteger();

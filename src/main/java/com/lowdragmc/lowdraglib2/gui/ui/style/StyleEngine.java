@@ -5,7 +5,6 @@ import com.lowdragmc.lowdraglib2.gui.ui.ModularUI;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import it.unimi.dsi.fastutil.objects.ObjectArraySet;
 import lombok.Getter;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -174,7 +173,6 @@ public final class StyleEngine {
         localStylesheetOwners.remove(element);
     }
 
-    /** Schedule an element and all its descendants for style re-matching. */
     public void scheduleReloadElementStyles(UIElement element) {
         dirtySubtrees.add(element);
     }
@@ -182,7 +180,7 @@ public final class StyleEngine {
     private void addDirtySubtree(UIElement element) {
         dirtyElements.add(element);
         for (var child : element.getChildren()) {
-            // the others are walked on their own
+            // one scheduled itself is walked on its own
             if (!dirtySubtrees.contains(child)) {
                 addDirtySubtree(child);
             }
@@ -268,7 +266,7 @@ public final class StyleEngine {
         return rules;
     }
 
-    private record ClassId(Set<String> classes, @Nullable String id) {
+    private record ClassId(Set<String> classes, String id) {
         static ClassId of(UIElement element) {
             return new ClassId(new ObjectArraySet<>(element.getClasses()), element.getId());
         }

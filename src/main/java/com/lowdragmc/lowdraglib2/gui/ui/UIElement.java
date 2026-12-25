@@ -2731,7 +2731,7 @@ public class UIElement implements IConfigurable, IPersistedSerializable, ILDLReg
                 classes.add(clazz.getAsString());
             }
         }
-        // the id and the classes were set past their setters
+        // the classes were added past addClass
         onClassIdChanged();
         // deserialize internal children
         if (tag.contains("internal")) {
