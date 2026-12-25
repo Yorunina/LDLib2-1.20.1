@@ -407,7 +407,7 @@ public final class PersistedParser {
                     }
                 } catch (IllegalAccessException ignored) {}
             } else {
-                data = persisted.managedKey().createRef(object).readPersisted(op);
+                data = persisted.managedKey().createUntrackedRef(object).readPersisted(op);
             }
             if (data != null) {
                 recordBuilder.add(persisted.key, data);
@@ -470,7 +470,7 @@ public final class PersistedParser {
                     }
                 } catch (IllegalAccessException ignored) {}
             } else if (data != null) {
-                persisted.managedKey().createRef(object).writePersisted(op, data);
+                persisted.managedKey().createUntrackedRef(object).writePersisted(op, data);
                 callSetter(setters.get(field.getName()), field, object);
             }
         }
