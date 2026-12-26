@@ -34,6 +34,7 @@
     "accessor.RenderStateShardAccessor",
     "accessor.ShaderInstanceAccessor",
     "accessor.UniformAccessor",
+    "emi.RecipeScreenMixin",
     "shader.GameRendererMixin",
     "shader.ProgramManagerMixin",
     "shader.ProgramMixin",
