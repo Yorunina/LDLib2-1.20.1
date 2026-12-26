@@ -21,6 +21,16 @@ public class ModularUIContainerScreen extends AbstractContainerScreen<ModularUIC
         super(container, inventory, title);
     }
 
+    /**
+     * The screen for {@code menu}: the one its UI {@linkplain com.lowdragmc.lowdraglib2.gui.ui.ModularUI#menuScreen asks for},
+     * or this class. Register
+     * it for a menu type to let its UIs choose their screen.
+     */
+    public static AbstractContainerScreen<ModularUIContainerMenu> create(ModularUIContainerMenu menu, Inventory inventory, Component title) {
+        var custom = menu.getModularUI().menuScreen();
+        return custom == null ? new ModularUIContainerScreen(menu, inventory, title) : custom.get().create(menu, inventory, title);
+    }
+
     @Override
     public void init() {
         // the modular widget has already added + init by events
@@ -33,7 +43,11 @@ public class ModularUIContainerScreen extends AbstractContainerScreen<ModularUIC
 
     @Override
     protected void renderBg(GuiGraphics guiGraphics, float partialTick, int mouseX, int mouseY) {
-        renderBackground(guiGraphics);
+        switch (getMenu().getModularUI().screenBackground()) {
+            case DEFAULT -> renderBackground(guiGraphics);
+            case DIMMED, BLURRED -> renderBackground(guiGraphics);
+            case NONE -> {}
+        }
     }
 
     @Override
