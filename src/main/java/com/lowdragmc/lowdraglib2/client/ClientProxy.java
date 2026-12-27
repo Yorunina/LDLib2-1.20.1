@@ -87,9 +87,9 @@ public class ClientProxy {
     public void clientSetup(final FMLClientSetupEvent e) {
         e.enqueueWork(() -> {
             LDLibShaders.init();
-            MenuScreens.register(LDMenuTypes.PLAYER_UI.get(), ModularUIContainerScreen::new);
-            MenuScreens.register(LDMenuTypes.HELD_ITEM_UI.get(), ModularUIContainerScreen::new);
-            MenuScreens.register(LDMenuTypes.BLOCK_UI.get(), ModularUIContainerScreen::new);
+            MenuScreens.register(LDMenuTypes.PLAYER_UI.get(), ModularUIContainerScreen::create);
+            MenuScreens.register(LDMenuTypes.HELD_ITEM_UI.get(), ModularUIContainerScreen::create);
+            MenuScreens.register(LDMenuTypes.BLOCK_UI.get(), ModularUIContainerScreen::create);
             if (LDLib2.isKubejsLoaded()) {
                 LDKJSMenuTypes.onRegisterMenuScreensEvent();
             }

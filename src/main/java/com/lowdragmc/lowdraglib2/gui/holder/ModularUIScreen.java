@@ -58,7 +58,16 @@ public class ModularUIScreen extends Screen {
         }
     }
 
+    @Override
+    public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+        renderBackground(guiGraphics, mouseX, mouseY, partialTick);
+        super.render(guiGraphics, mouseX, mouseY, partialTick);
+    }
+
     public void renderBackground(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        // TODO
+        switch (modularUI.screenBackground()) {
+            case DEFAULT, NONE -> {}
+            case DIMMED, BLURRED -> renderBackground(guiGraphics);
+        }
     }
 }

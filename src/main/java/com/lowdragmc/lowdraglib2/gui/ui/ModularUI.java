@@ -4,6 +4,9 @@ import com.lowdragmc.lowdraglib2.LDLib2;
 import com.lowdragmc.lowdraglib2.Platform;
 import com.lowdragmc.lowdraglib2.gui.ColorPattern;
 import com.lowdragmc.lowdraglib2.gui.holder.DebugScreen;
+import com.lowdragmc.lowdraglib2.gui.holder.ModularUIContainerScreen;
+import com.lowdragmc.lowdraglib2.gui.holder.ModularUIScreen;
+import com.lowdragmc.lowdraglib2.gui.ui.data.ScreenBackground;
 import com.lowdragmc.lowdraglib2.gui.ui.debugger.UIDebugger;
 import com.lowdragmc.lowdraglib2.gui.ui.debugger.UIDebuggerWindow;
 import com.lowdragmc.lowdraglib2.gui.ui.style.HierarchicalStyleMatcher;
@@ -93,6 +96,13 @@ public class ModularUI {
     private boolean shouldCloseOnEsc = true;
     @Setter @Getter @Accessors(fluent = true, chain = true)
     private boolean shouldCloseOnKeyInventory = true;
+    /**
+     * What the screen showing this UI draws behind it. Can be changed while the UI is open. Honoured by
+     * {@link ModularUIScreen} and {@link ModularUIContainerScreen}, unless a subclass draws its own background; any
+     * other host, such as another mod's screen or an OS window, ignores it.
+     */
+    @Setter @Getter @Accessors(fluent = true, chain = true)
+    private ScreenBackground screenBackground = ScreenBackground.DEFAULT;
 
     // runtime
     @OnlyIn(Dist.CLIENT)
@@ -270,10 +280,12 @@ public class ModularUI {
 
     /**
      * Moves an already registered element's id lookup from {@code previousId} to its current id.
-     * Called by {@link UIElement#setId} when the id changes while the element is attached.
+     * Called by {@link UIElement#setId} while the element is attached. If the id is still {@code previousId},
+     * the element is only made sure to be found by it.
      */
     public void onElementIdChanged(UIElement element, @Nullable String previousId) {
-        if (previousId != null && !previousId.isEmpty()) {
+        var id = element.getId();
+        if (previousId != null && !previousId.isEmpty() && !previousId.equals(id)) {
             var previous = elementsById.get(previousId);
             if (previous != null) {
                 previous.remove(element);
@@ -282,9 +294,9 @@ public class ModularUI {
                 }
             }
         }
-        var id = element.getId();
         if (id != null && !id.isEmpty()) {
-            elementsById.computeIfAbsent(id, k -> new ArrayList<>()).add(element);
+            var elements = elementsById.computeIfAbsent(id, k -> new ArrayList<>());
+            if (!elements.contains(element)) elements.add(element);
         }
     }
 
@@ -635,8 +647,8 @@ public class ModularUI {
         while (styleEngine.requireCalculate() || taffyTree.isDirty(ui.rootElement.nodeId)) {
             dirtyCount++;
 
-            // calculate style
-            while (styleEngine.requireCalculate()) {
+            // calculate style, not for ever: a style listener may keep changing what is matched
+            for (int i = 0; i < 10 && styleEngine.requireCalculate(); i++) {
                 styleEngine.calculateStyle();
             }
 
@@ -846,17 +858,17 @@ public class ModularUI {
         var newHoveredElement = hoverElement == null ? null : hoverElement.getA();
         if (lastHoveredElements.isEmpty() ||
                 newHoveredElement != null && !newHoveredElement.getStructurePath().equals(lastHoveredElements)) {
+            var hoveredElements = newHoveredElement == null ? List.<UIElement>of() : newHoveredElement.getStructurePath();
             for (var element : lastHoveredElements) {
-                element.removeClass("__hovered__");
+                if (!hoveredElements.contains(element)) {
+                    element.removeClass("__hovered__");
+                }
             }
 
             lastHoveredElements.clear();
-
-            if (newHoveredElement != null) {
-                lastHoveredElements.addAll(newHoveredElement.getStructurePath());
-                for (var element : lastHoveredElements) {
-                    element.addClass("__hovered__");
-                }
+            lastHoveredElements.addAll(hoveredElements);
+            for (var element : lastHoveredElements) {
+                element.addClass("__hovered__");
             }
         }
 

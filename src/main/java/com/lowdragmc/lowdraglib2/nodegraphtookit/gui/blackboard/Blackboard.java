@@ -202,7 +202,9 @@ public class Blackboard extends BlackboardElement implements IGraphTool {
                         }
                     }
                 });
-                if (e.bubbleListeners.size() == 1 && e.captureListeners.isEmpty()) {
+                // captures of the row's ancestors, such as an Editor's, say nothing about a control inside the row
+                var capturedInRow = e.captureListeners.stream().anyMatch(p -> nodeUI.isAncestorOf(p.left()));
+                if (e.bubbleListeners.size() == 1 && !capturedInRow) {
                     lastClickTime = System.currentTimeMillis();
                 } else {
                     lastClickTime = 0;
@@ -335,7 +337,8 @@ public class Blackboard extends BlackboardElement implements IGraphTool {
         // One variable, dropped on open canvas, in a graph that has a node for writing one: ask which
         // was meant, the way Unreal asks for the same gesture. Everything else drops a getter, which
         // is what this always did — several at once, a drop onto a port, or a graph that only reads.
-        if (variables.size() == 1 && e.target.getFirstAncestorOfType(PortElement.class) == null) {
+        var portTarget = e.relatedTarget == null ? null : e.relatedTarget.getFirstAncestorOfType(PortElement.class);
+        if (variables.size() == 1 && portTarget == null) {
             var variable = variables.get(0);
             NodeModelLibraryItem setter = graphView.getGraph() == null ? null
                     : graphView.getGraph().graphModel.createVariableSetterItem(variable);
@@ -355,7 +358,6 @@ public class Blackboard extends BlackboardElement implements IGraphTool {
         }
 
         var command = new NodeCommands.CreateNodeCommand();
-        var portTarget = e.target.getFirstAncestorOfType(PortElement.class);
         var variablesCount = variablesWithInfo.size();
         for (var info : variablesWithInfo) {
             var model = info.left();

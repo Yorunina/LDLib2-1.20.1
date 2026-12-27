@@ -1,5 +1,6 @@
 package com.lowdragmc.lowdraglib2.gui.holder;
 
+import com.lowdragmc.lowdraglib2.gui.factory.IContainerUIHolder;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -21,6 +22,14 @@ public class ModularUIContainerScreen extends AbstractContainerScreen<ModularUIC
         super(container, inventory, title);
     }
 
+    /**
+     * The screen that {@code menu}'s holder {@linkplain IContainerUIHolder#getUIScreenFactory chooses}. Register this
+     * for a menu type instead of the constructor to let its holders choose.
+     */
+    public static AbstractContainerScreen<ModularUIContainerMenu> create(ModularUIContainerMenu menu, Inventory inventory, Component title) {
+        return menu.uiHolder.getUIScreenFactory().create(menu, inventory, title);
+    }
+
     @Override
     public void init() {
         // the modular widget has already added + init by events
@@ -33,7 +42,11 @@ public class ModularUIContainerScreen extends AbstractContainerScreen<ModularUIC
 
     @Override
     protected void renderBg(GuiGraphics guiGraphics, float partialTick, int mouseX, int mouseY) {
-        renderBackground(guiGraphics);
+        switch (getMenu().getModularUI().screenBackground()) {
+            case DEFAULT -> renderBackground(guiGraphics);
+            case DIMMED, BLURRED -> renderBackground(guiGraphics);
+            case NONE -> {}
+        }
     }
 
     @Override
