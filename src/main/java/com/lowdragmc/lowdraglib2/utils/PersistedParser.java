@@ -32,8 +32,10 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Stream;
 import java.util.function.Supplier;
@@ -91,6 +93,19 @@ public final class PersistedParser {
                 fields.add(new PersistedField(field, key, isPersistedSub(field), isPersistedFlat(field)));
             }
             return fields.size() == inherited.size() ? inherited : List.copyOf(fields);
+        }
+    };
+
+    private static final ClassValue<Set<PersistedField>> SHADOWED = new ClassValue<>() {
+        @Override
+        protected Set<PersistedField> computeValue(Class<?> type) {
+            var fields = FIELDS.get(type);
+            var keys = new HashSet<String>();
+            var shadowed = new HashSet<PersistedField>();
+            for (int i = fields.size() - 1; i >= 0; i--) {
+                if (!keys.add(fields.get(i).key)) shadowed.add(fields.get(i));
+            }
+            return shadowed;
         }
     };
 
@@ -362,6 +377,7 @@ public final class PersistedParser {
         }
 
         var skips = SKIPS.get(clazz);
+        var shadowed = SHADOWED.get(clazz);
         for (var persisted : FIELDS.get(clazz)) {
             var field = persisted.field;
             var skipMethod = skips.get(field.getName());
@@ -409,7 +425,7 @@ public final class PersistedParser {
             } else {
                 data = persisted.managedKey().createUntrackedRef(object).readPersisted(op);
             }
-            if (data != null) {
+            if (data != null && !shadowed.contains(persisted)) {
                 recordBuilder.add(persisted.key, data);
             }
         }
