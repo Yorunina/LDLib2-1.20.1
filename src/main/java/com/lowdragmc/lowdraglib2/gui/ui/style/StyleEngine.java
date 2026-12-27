@@ -165,7 +165,7 @@ public final class StyleEngine {
 
     public void onElementUnregister(UIElement element) {
         if (elementStyleRules.containsKey(element)) {
-            element.setStylesheetRules(List.of());
+            element.removeAllRules();
             elementStyleRules.remove(element);
         }
         elementClassIds.remove(element);

@@ -20,6 +20,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -66,19 +67,24 @@ public class StyleRematchTest {
         calculate(mui);
         var engine = mui.getStyleEngine();
         for (var element : mui.getAllElements()) {
-            var expected = new HashMap<Stylesheet, Set<StyleRule>>();
-            engine.globalSheets.forEach(sheet -> expected.put(sheet, match(sheet, element)));
+            var expected = new LinkedHashMap<Stylesheet, List<StyleRule>>();
+            engine.globalSheets.forEach(sheet -> put(expected, sheet, element));
+            var ancestors = new ArrayList<UIElement>();
             for (var ancestor = element; ancestor != null; ancestor = ancestor.getParent()) {
-                ancestor.getLocalStylesheets().forEach(sheet -> expected.put(sheet, match(sheet, element)));
+                ancestors.add(ancestor);
             }
-            expected.values().removeIf(Set::isEmpty);
+            for (int i = ancestors.size() - 1; i >= 0; i--) {
+                ancestors.get(i).getLocalStylesheets().forEach(sheet -> put(expected, sheet, element));
+            }
+            var expectedRules = new HashMap<Stylesheet, Set<StyleRule>>();
+            expected.forEach((sheet, rules) -> expectedRules.put(sheet, new HashSet<>(rules)));
 
             var actual = new HashMap<Stylesheet, Set<StyleRule>>();
             engine.getElementStyleRules().getOrDefault(element, Map.of()).forEach((sheet, rules) -> {
                 if (!rules.isEmpty()) actual.put(sheet, new HashSet<>(rules));
             });
-            if (!actual.equals(expected)) {
-                return describe(element) + " has the rules " + selectors(actual) + " instead of " + selectors(expected);
+            if (!actual.equals(expectedRules)) {
+                return describe(element) + " has the rules " + selectors(actual) + " instead of " + selectors(expectedRules);
             }
             for (var property : PROPERTIES) {
                 var value = element.getStyleBag().getComputed(property);
@@ -91,8 +97,16 @@ public class StyleRematchTest {
         return null;
     }
 
-    private static Set<StyleRule> match(Stylesheet sheet, UIElement element) {
-        var rules = new HashSet<StyleRule>();
+    private static void put(Map<Stylesheet, List<StyleRule>> matched, Stylesheet sheet, UIElement element) {
+        matched.remove(sheet);
+        var rules = match(sheet, element);
+        if (!rules.isEmpty()) {
+            matched.put(sheet, rules);
+        }
+    }
+
+    private static List<StyleRule> match(Stylesheet sheet, UIElement element) {
+        var rules = new ArrayList<StyleRule>();
         for (var rule : sheet.rules) {
             if (rule.matches(element)) rules.add(rule);
         }
@@ -100,14 +114,21 @@ public class StyleRematchTest {
     }
 
     @Nullable
-    private static Object cascade(Map<Stylesheet, Set<StyleRule>> matched, Property<?> property) {
-        record Candidate(StyleOrigin origin, StyleRule rule) {}
-        return matched.entrySet().stream()
-                .flatMap(entry -> entry.getValue().stream().map(rule -> new Candidate(entry.getKey().getOrigin(), rule)))
+    private static Object cascade(Map<Stylesheet, List<StyleRule>> matched, Property<?> property) {
+        record Candidate(StyleOrigin origin, int position, StyleRule rule) {}
+        var counts = new HashMap<StyleOrigin, Integer>();
+        var candidates = new ArrayList<Candidate>();
+        matched.forEach((sheet, rules) -> {
+            for (var rule : rules) {
+                var position = counts.merge(sheet.getOrigin(), 1, Integer::sum) - 1;
+                candidates.add(new Candidate(sheet.getOrigin(), position, rule));
+            }
+        });
+        return candidates.stream()
                 .filter(candidate -> candidate.rule.getProperty(property) != null)
                 .max(Comparator.<Candidate>comparingInt(candidate -> candidate.origin.priority)
                         .thenComparingInt(candidate -> candidate.rule.getSpecificity())
-                        .thenComparingInt(candidate -> candidate.rule.sourceOrder))
+                        .thenComparingInt(candidate -> candidate.position))
                 .map(candidate -> (Object) candidate.rule.getProperty(property).compute())
                 .orElse(null);
     }
