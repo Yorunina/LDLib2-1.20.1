@@ -204,6 +204,11 @@ public class ClientProxy {
      * hidden by the rest of the HUD.
      */
     @SubscribeEvent
+    public void registerScriptHud(RegisterGuiOverlaysEvent event) {
+        if (LDLib2.isKubejsLoaded()) com.lowdragmc.lowdraglib2.integration.kjs.hud.ScriptHud.register(event);
+    }
+
+    @SubscribeEvent
     public void registerFontStatsOverlay(RegisterGuiOverlaysEvent event) {
         if (Platform.isDevEnv()) {
             event.registerAboveAll(LDLib2.id("font_stats").getPath(), LDFontStatsOverlay.INSTANCE);

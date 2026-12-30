@@ -34,6 +34,9 @@ public class LDLibKubeJSPlugin extends KubeJSPlugin {
 
     @Override
     public void registerBindings(BindingsEvent event) {
+        if (event.getType() == ScriptType.CLIENT && LDLib2.isClient()) {
+            event.add("LDHud", com.lowdragmc.lowdraglib2.integration.kjs.hud.ScriptHud.bind());
+        }
         // LDLib2 Auto Bindings
         ReflectionUtils.findAnnotationClasses(KJSBindings.class, data -> {
             var isClientOnly = (boolean) data.getOrDefault("clientOnly", false);
